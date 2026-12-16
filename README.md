@@ -114,23 +114,67 @@ python -m src.train --model efficientnet_b0
 
 ## Resultados
 
-> Pendiente de completar tras ejecutar el notebook.
+Entrenamiento en Colab sobre GPU Tesla T4, 30 épocas máximo con parada temprana
+sobre F1 macro de validación. Conjunto de validación: 3.068 imágenes.
 
 | Modelo | Parámetros | Accuracy (val) | F1 macro (val) | Mejor época | Minutos |
-|---|---|---|---|---|---|
-| `cnn_scratch` | — | — | — | — | — |
-| `resnet18` | — | — | — | — | — |
-| `efficientnet_b0` | — | — | — | — | — |
+|---|---:|---:|---:|---:|---:|
+| `cnn_scratch` | 1.206.439 | 0,8025 | 0,7229 | 28 | 7,1 |
+| `resnet18` | 11.180.103 | **0,8478** | 0,7672 | 18 | 24,0 |
+| `efficientnet_b0` | 4.016.515 | 0,8400 | **0,7696** | 24 | 34,6 |
 
-Las curvas por época, los classification report y las matrices de confusión
-se generan en `assets/`.
+### Qué dicen estos números
+
+**La CNN construida desde cero no queda lejos.** Alcanza el 94 % del F1 macro del
+mejor modelo usando el **11 % de los parámetros** de ResNet18 y entrenando en una
+quinta parte del tiempo. Si el modelo tuviera que correr en un dispositivo con
+memoria limitada, esos 4,7 puntos de diferencia probablemente no justificarían
+multiplicar por nueve el tamaño de la red.
+
+**EfficientNet-B0 gana por muy poco y cuesta más.** Supera a ResNet18 en F1 macro
+por 0,0024, una diferencia que está dentro del ruido entre corridas, pero tarda
+44 % más en entrenar. ResNet18 tiene mejor accuracy y mejor relación
+resultado-costo.
+
+**El accuracy habría llevado a otra conclusión.** Por accuracy ganaría ResNet18;
+por F1 macro, EfficientNet-B0. La diferencia nace del desbalance: el conjunto va
+de 1.185 imágenes de `alegria` a 74 de `miedo`, una proporción de 16 a 1.
+
+### Desempeño por clase (mejor modelo, `efficientnet_b0`)
+
+| Clase | Precisión | Recall | F1 | Soporte |
+|---|---:|---:|---:|---:|
+| alegria | 0,9372 | 0,9190 | 0,9280 | 1185 |
+| disgusto | 0,5621 | 0,5375 | **0,5495** | 160 |
+| enojo | 0,7485 | 0,7901 | 0,7688 | 162 |
+| miedo | 0,8571 | 0,5676 | 0,6829 | 74 |
+| seriedad | 0,7963 | 0,8221 | 0,8090 | 680 |
+| sorpresa | 0,8617 | 0,8146 | 0,8375 | 329 |
+| tristeza | 0,7788 | 0,8473 | 0,8116 | 478 |
+
+**`disgusto` es la clase más difícil**, con 0,55 de F1 frente al 0,93 de
+`alegria`. Falla por los dos lados: precisión y recall a la par, lo que indica
+que el modelo ni la reconoce bien ni distingue qué le pertenece.
+
+**`miedo` tiene el patrón más revelador: precisión alta (0,857) y recall bajo
+(0,568).** Cuando el modelo dice "miedo" suele acertar, pero se le escapa casi la
+mitad de los casos reales, que atribuye a otras clases. Es el comportamiento
+típico de una clase con pocos ejemplos: el modelo aprende a ser conservador con
+ella. Con 74 imágenes de validación contra 1.185 de `alegria`, era previsible.
+
+**Sobreajuste en los preentrenados.** ResNet18 llegó a 0,9997 de accuracy en
+entrenamiento frente a 0,8478 en validación. El fine-tuning completo sobre un
+dataset de este tamaño memoriza; la parada temprana cortó en la época 25 tras
+siete sin mejora, y el mejor punto fue la 18.
+
+Las curvas por época, los classification report completos y las matrices de
+confusión absoluta y normalizada se generan en `assets/`.
 
 ### Efecto de la detección previa de rostro
 
 > Pendiente: comparación de las predicciones sobre las 12 imágenes nuevas,
-> con y sin recorte por Haar Cascade.
-
----
+> con y sin recorte por Haar Cascade. Las imágenes se dejan en Drive, en
+> `emotion-classifier-pytorch/fotos_prueba`.
 
 ## Stack
 
