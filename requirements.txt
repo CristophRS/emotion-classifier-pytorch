@@ -1,0 +1,10 @@
+torch>=2.2
+torchvision>=0.17
+numpy>=1.26
+pillow>=10.0
+matplotlib>=3.8
+seaborn>=0.13
+scikit-learn>=1.4
+opencv-python>=4.9
+tqdm>=4.66
+gdown>=5.1
